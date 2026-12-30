@@ -46,3 +46,6 @@ next-env.d.ts
 /photo-trimmed
 *.png
 !public/**/*.png
+
+# derlenmiş özel sunucu (npm run build:server)
+/dist

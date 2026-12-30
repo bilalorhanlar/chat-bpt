@@ -106,15 +106,33 @@ isteyen) sürüklüyor ve dağıtım kurulumunu gereksiz yere şişiriyordu.
 - `AUTH_SECRET` — rastgele, üretimde geliştirmedekinden farklı
 - `APP_PIN` — ilk tohumlama için 4 rakam
 
-Dağıtım komutu önce `prisma migrate deploy` çalıştırıp sonra sunucuyu açıyor.
-İlk dağıtımdan sonra bir kez `npm run db:seed` gerekiyor.
+`preDeployCommand` önce `prisma migrate deploy` çalıştırıyor, sonra sunucu
+açılıyor. İlk dağıtımdan sonra bir kez `npm run db:seed` gerekiyor.
+
+### Bellek (fatura) neden önemli
+
+Railway RAM'i GB-dakika üzerinden ücretlendiriyor; iki kişilik bir sitede
+faturanın neredeyse tamamı boşta duran belleğe gidiyor. Bu yüzden:
+
+- **Tek süreç.** `npm start` ve `tsx` her biri ayrı bir Node süreci açıp
+  sadece bekliyordu (~25–45 MB'ı boşa). Sunucu artık derleme anında esbuild
+  ile `dist/server.mjs`'e paketleniyor ve `startCommand` onu doğrudan `node`
+  ile açıyor — `npm start` üzerinden değil.
+- **Heap sınırı.** `--max-old-space-size=128` V8'i daha erken toplamaya
+  zorluyor; sınırsızken boşta bile şişiyor. Sınırı düşürmeden önce yük
+  altında ölçün, aşılırsa süreç çöker.
+- **Küçük bağlantı havuzu.** `src/lib/db.ts` adrese `connection_limit=3`
+  ekliyor; her Postgres bağlantısı Postgres servisinde ayrı bir süreç.
+- `NODE_ENV=production` verilmezse sunucu geliştirme modunda açılır ve
+  1 GB'ı bulur.
 
 ### Bağımlılıklar neden böyle bölünmüş
 
 Railway kurulumu `npm ci`'yi dev bağımlılıkları atlayarak çalıştırabiliyor.
 Bu yüzden **derleme ve çalışma için gereken her şey `dependencies` içinde**:
 
-- `tsx` — `npm start` sunucuyu bununla çalıştırıyor
+- `esbuild` — `npm run build:server` özel sunucuyu `dist/`'e paketliyor
+- `tsx` — `db:seed` ve geliştirme sunucusu bununla çalışıyor
 - `typescript`, `@types/*` — `next build` tip denetimi yapıyor
 - `tailwindcss`, `@tailwindcss/postcss` — stiller derleme anında üretiliyor
 

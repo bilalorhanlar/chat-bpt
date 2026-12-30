@@ -5,8 +5,8 @@
   "scripts": {
     "dev": "tsx server/index.ts",
     "dev:next": "next dev",
-    "build": "prisma generate && next build",
-    "start": "NODE_ENV=production tsx server/index.ts",
+    "build": "prisma generate && next build && npm run build:server",
+    "start": "NODE_ENV=production node --max-old-space-size=128 --max-semi-space-size=2 dist/server.mjs",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "db:push": "prisma db push",
@@ -15,7 +15,8 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
     "photos": "python3 scripts/photos/01-trim.py && tsx scripts/photos/02-optimize.ts",
-    "test": "node --import tsx --env-file-if-exists=.env --test \"src/**/*.test.ts\""
+    "test": "node --import tsx --env-file-if-exists=.env --test \"src/**/*.test.ts\"",
+    "build:server": "esbuild server/index.ts --bundle --platform=node --format=esm --target=node22 --packages=external --alias:@=./src --outfile=dist/server.mjs --log-level=warning"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
@@ -32,6 +33,7 @@
     "canvas-confetti": "^1.9.4",
     "chess.js": "^1.4.0",
     "clsx": "^2.1.1",
+    "esbuild": "^0.28.1",
     "jose": "^6.2.8",
     "lucide-react": "^1.30.0",
     "motion": "^13.0.0",
